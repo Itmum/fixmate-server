@@ -14,7 +14,8 @@ const rakib = { technicianName: "Rakib Hasan", technicianEmail: "rakib@fixmate.t
 const sabbir = { technicianName: "Sabbir Khan", technicianEmail: "sabbir@fixmate.test" };
 
 // Placeholder image until real photos are uploaded with ImgBB
-const image = (text) => `https://placehold.co/600x400/FFE9DF/FF5A1F?text=${encodeURIComponent(text)}`;
+// (.png because Next.js <Image> does not allow SVG by default)
+const image = (text) => `https://placehold.co/600x400/FFE9DF/FF5A1F.png?text=${encodeURIComponent(text)}`;
 
 const services = [
   {
