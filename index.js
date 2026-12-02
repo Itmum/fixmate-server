@@ -1,7 +1,7 @@
 import "dotenv/config"; // loads the values from .env into process.env
 import express from "express";
 import cors from "cors";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 
 const app = express();
 const port = process.env.PORT || 5000;
@@ -48,6 +48,25 @@ app.get("/api/services", async (req, res) => {
   const query = { approvalStatus: "approved", isAvailable: true };
   const services = await servicesCollection.find(query).toArray();
   res.send(services);
+});
+
+// GET /api/services/:id → one service (for the Service Details page)
+app.get("/api/services/:id", async (req, res) => {
+  const id = req.params.id;
+
+  // A wrong id (e.g. "abc") would crash new ObjectId(), so check it first
+  if (!ObjectId.isValid(id)) {
+    return res.status(404).send({ message: "Service not found" });
+  }
+
+  // Same rule as the list: only approved + available services are public
+  const query = { _id: new ObjectId(id), approvalStatus: "approved", isAvailable: true };
+  const service = await servicesCollection.findOne(query);
+
+  if (!service) {
+    return res.status(404).send({ message: "Service not found" });
+  }
+  res.send(service);
 });
 
 app.listen(port, () => {
