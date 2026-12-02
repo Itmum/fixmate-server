@@ -1,7 +1,18 @@
 import express from "express";
+import cors from "cors";
 
 const app = express();
 const port = 5000;
+
+// --- Middleware (runs before every route) ---
+
+// Allow our Next.js client (port 3000) to call this API from the browser
+app.use(cors({ origin: "http://localhost:3000" }));
+
+// Read JSON sent in the request body → available as req.body
+app.use(express.json());
+
+// --- Routes ---
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
