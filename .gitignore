@@ -1,0 +1,8 @@
+# installed packages (recreated with npm install)
+node_modules
+
+# secret keys — never push these
+.env
+
+# Vercel deployment folder
+.vercel
