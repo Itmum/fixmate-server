@@ -20,6 +20,9 @@ app.use(express.json());
 const client = new MongoClient(process.env.MONGODB_URI);
 const db = client.db(process.env.DB_NAME);
 
+// Our collections (MongoDB creates them automatically on the first insert)
+const servicesCollection = db.collection("services");
+
 // Check the connection once when the server starts
 async function connectDB() {
   try {
@@ -37,6 +40,14 @@ connectDB();
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
   res.send("FixMate server is running");
+});
+
+// GET /api/services → all services shown on the public pages
+// Only services approved by the admin AND turned on by the technician
+app.get("/api/services", async (req, res) => {
+  const query = { approvalStatus: "approved", isAvailable: true };
+  const services = await servicesCollection.find(query).toArray();
+  res.send(services);
 });
 
 app.listen(port, () => {
