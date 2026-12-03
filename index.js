@@ -23,6 +23,7 @@ const db = client.db(process.env.DB_NAME);
 // Our collections (MongoDB creates them automatically on the first insert)
 const servicesCollection = db.collection("services");
 const bookingsCollection = db.collection("bookings");
+const usersCollection = db.collection("user"); // made by Better Auth (sign up)
 
 // Check the connection once when the server starts
 async function connectDB() {
@@ -54,6 +55,7 @@ connectDB();
 // Admin dashboard — every service from every technician
 //   GET    /api/admin/services             → Manage Services page (the list)
 //   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
+//   GET    /api/admin/users                → Admin overview + Manage Users page
 //
 // Bookings (repair requests)
 //   POST   /api/bookings            → Request Repair form (customer)
@@ -203,6 +205,15 @@ app.patch("/api/admin/services/:id/status", async (req, res) => {
   };
   const result = await servicesCollection.updateOne(query, updateDoc);
   res.send(result);
+});
+
+// GET /api/admin/users → every user (admin only)
+app.get("/api/admin/users", async (req, res) => {
+  const users = await usersCollection
+    .find()
+    .sort({ createdAt: -1 }) // newest first
+    .toArray();
+  res.send(users);
 });
 
 // POST /api/bookings → a customer sends a repair request
