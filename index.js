@@ -54,7 +54,7 @@ connectDB();
 //   DELETE /api/services/:id        → Delete button (remove)
 //
 // Admin dashboard — every service from every technician
-//   GET    /api/admin/services             → Manage Services page (the list)
+//   GET    /api/admin/services?status=            → Manage Services page (the list)
 //   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
 //   GET    /api/admin/users                → Admin overview + Manage Users page
 //   PATCH  /api/admin/users/:id/role       → Role dropdown on Manage Users
@@ -201,12 +201,24 @@ app.delete("/api/services/:id", async (req, res) => {
 });
 
 // GET /api/admin/services → ALL services, any status, any technician (admin only)
+// Optional filter: ?status=pending (or approved, rejected)
 app.get("/api/admin/services", async (req, res) => {
+  const status = req.query.status;
+
+  const query = {}; // empty query = everything
+  if (status) {
+    query.approvalStatus = status;
+  }
+
   const services = await servicesCollection
-    .find() // no query = everything
+    .find(query)
     .sort({ createdAt: -1 }) // newest first
     .toArray();
-  res.send(services);
+
+  // Put the pending services at the top, so the admin sees them first
+  const pending = services.filter((service) => service.approvalStatus === "pending");
+  const others = services.filter((service) => service.approvalStatus !== "pending");
+  res.send([...pending, ...others]);
 });
 
 // PATCH /api/admin/services/:id/status → admin approves or rejects a service
