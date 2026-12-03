@@ -59,6 +59,8 @@ connectDB();
 //   POST   /api/bookings            → Request Repair form (customer)
 //   GET    /api/bookings/my?email=  → My Bookings page (customer)
 //   PATCH  /api/bookings/:id/cancel → Cancel button (customer)
+//   GET    /api/bookings/technician?email= → Booking Requests page (technician)
+//   PATCH  /api/bookings/:id/status → Accept / Reject / Start Work / Mark Completed
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
@@ -248,6 +250,34 @@ app.patch("/api/bookings/:id/cancel", async (req, res) => {
   const updateDoc = {
     $set: { status: "cancelled" },
   };
+  const result = await bookingsCollection.updateOne(query, updateDoc);
+  res.send(result);
+});
+
+// GET /api/bookings/technician?email=... → all requests for ONE technician's services
+app.get("/api/bookings/technician", async (req, res) => {
+  const email = req.query.email;
+  const query = { technicianEmail: email };
+  const bookings = await bookingsCollection
+    .find(query)
+    .sort({ createdAt: -1 }) // newest first
+    .toArray();
+  res.send(bookings);
+});
+
+// PATCH /api/bookings/:id/status → the technician moves the job to the next step
+// The page sends { status: "accepted" } (or "rejected", "in-progress", "completed").
+// For "completed" it also sends { finalAmount: 45 }.
+app.patch("/api/bookings/:id/status", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+
+  const newData = { status: req.body.status };
+  if (req.body.finalAmount) {
+    newData.finalAmount = Number(req.body.finalAmount); // text → number
+  }
+
+  const updateDoc = { $set: newData };
   const result = await bookingsCollection.updateOne(query, updateDoc);
   res.send(result);
 });
