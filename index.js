@@ -69,6 +69,48 @@ app.get("/api/services/:id", async (req, res) => {
   res.send(service);
 });
 
+// POST /api/services → a technician adds a new service
+// (Later we will check the login token so only real technicians can do this.)
+app.post("/api/services", async (req, res) => {
+  // Take only the fields we expect from the form (ignore anything else)
+  const {
+    title,
+    category,
+    description,
+    image,
+    basePrice,
+    estimatedDuration,
+    serviceMode,
+    serviceArea,
+    technicianName,
+    technicianEmail,
+  } = req.body;
+
+  // Simple check: these fields must be filled in
+  if (!title || !category || !description || !basePrice || !technicianEmail) {
+    return res.status(400).send({ message: "Please fill in all required fields" });
+  }
+
+  const newService = {
+    title,
+    category,
+    description,
+    image,
+    basePrice: Number(basePrice), // the form sends text → store as a number
+    estimatedDuration,
+    serviceMode,
+    serviceArea,
+    technicianName,
+    technicianEmail,
+    approvalStatus: "pending", // admin must approve before it shows on the site
+    isAvailable: true,
+    createdAt: new Date(),
+  };
+
+  const result = await servicesCollection.insertOne(newService);
+  res.status(201).send(result); // 201 = "created"
+});
+
 app.listen(port, () => {
   console.log(`FixMate server listening on port ${port}`);
 });
