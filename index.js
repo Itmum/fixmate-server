@@ -56,6 +56,7 @@ connectDB();
 //   GET    /api/admin/services             → Manage Services page (the list)
 //   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
 //   GET    /api/admin/users                → Admin overview + Manage Users page
+//   PATCH  /api/admin/users/:id/role       → Role dropdown on Manage Users
 //
 // Bookings (repair requests)
 //   POST   /api/bookings            → Request Repair form (customer)
@@ -214,6 +215,18 @@ app.get("/api/admin/users", async (req, res) => {
     .sort({ createdAt: -1 }) // newest first
     .toArray();
   res.send(users);
+});
+
+// PATCH /api/admin/users/:id/role → admin changes a user's role
+// The page sends { role: "customer" } or "technician" or "admin"
+app.patch("/api/admin/users/:id/role", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const updateDoc = {
+    $set: { role: req.body.role },
+  };
+  const result = await usersCollection.updateOne(query, updateDoc);
+  res.send(result);
 });
 
 // POST /api/bookings → a customer sends a repair request
