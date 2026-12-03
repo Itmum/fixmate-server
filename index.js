@@ -64,7 +64,7 @@ connectDB();
 //   POST   /api/bookings            → Request Repair form (customer)
 //   GET    /api/bookings/my?email=  → My Bookings page (customer)
 //   PATCH  /api/bookings/:id/cancel → Cancel button (customer)
-//   GET    /api/bookings/technician?email= → Booking Requests page (technician)
+//   GET    /api/bookings/technician?email=&status= → Booking Requests page (technician)
 //   PATCH  /api/bookings/:id/status → Accept / Reject / Start Work / Mark Completed
 
 // Test route: open http://localhost:5000 to check the server is running
@@ -301,9 +301,17 @@ app.patch("/api/bookings/:id/cancel", async (req, res) => {
 });
 
 // GET /api/bookings/technician?email=... → all requests for ONE technician's services
+// Optional filter: &status=requested (or accepted, in-progress, completed ...)
 app.get("/api/bookings/technician", async (req, res) => {
   const email = req.query.email;
+  const status = req.query.status;
+
   const query = { technicianEmail: email };
+  // Only add the status to the query when the page sends one ("All" sends nothing)
+  if (status) {
+    query.status = status;
+  }
+
   const bookings = await bookingsCollection
     .find(query)
     .sort({ createdAt: -1 }) // newest first
