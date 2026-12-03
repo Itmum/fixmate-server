@@ -49,6 +49,10 @@ connectDB();
 //   POST   /api/services            → Add Service form (create)
 //   PATCH  /api/services/:id        → Edit Service form (update)
 //   DELETE /api/services/:id        → Delete button (remove)
+//
+// Admin dashboard — every service from every technician
+//   GET    /api/admin/services             → Manage Services page (the list)
+//   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
@@ -169,6 +173,27 @@ app.delete("/api/services/:id", async (req, res) => {
   const id = req.params.id;
   const query = { _id: new ObjectId(id) };
   const result = await servicesCollection.deleteOne(query);
+  res.send(result);
+});
+
+// GET /api/admin/services → ALL services, any status, any technician (admin only)
+app.get("/api/admin/services", async (req, res) => {
+  const services = await servicesCollection
+    .find() // no query = everything
+    .sort({ createdAt: -1 }) // newest first
+    .toArray();
+  res.send(services);
+});
+
+// PATCH /api/admin/services/:id/status → admin approves or rejects a service
+// The page sends { status: "approved" } or { status: "rejected" }
+app.patch("/api/admin/services/:id/status", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const updateDoc = {
+    $set: { approvalStatus: req.body.status },
+  };
+  const result = await servicesCollection.updateOne(query, updateDoc);
   res.send(result);
 });
 
