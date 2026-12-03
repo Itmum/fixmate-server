@@ -1,6 +1,13 @@
-// Adds sample services to the database so the site has data to show.
+// Adds test accounts and sample services so the site has data to show.
+// (Same idea as the TurfBook seed file from class.)
+//
+// Before running:
+//   1. The client (Next.js) must be running → accounts are made through
+//      Better Auth's sign-up, so passwords are saved safely (hashed)
+//   2. The server folder needs its .env file
+//
 // Run it with:  npm run seed
-// It only inserts when the "services" collection is empty, so running it twice is safe.
+// Running it twice is safe: existing accounts and services are skipped.
 
 import "dotenv/config";
 import { MongoClient } from "mongodb";
@@ -8,8 +15,51 @@ import { MongoClient } from "mongodb";
 const client = new MongoClient(process.env.MONGODB_URI);
 const db = client.db(process.env.DB_NAME);
 const servicesCollection = db.collection("services");
+const usersCollection = db.collection("user"); // Better Auth's users
 
-// Two technicians (their accounts will be created later with Better Auth)
+const CLIENT_URL = process.env.CLIENT_URL;
+
+// ---------- 1. Test accounts (all use the same password) ----------
+const PASSWORD = "Test1234";
+
+const accounts = [
+  { name: "FixMate Admin", email: "admin@fixmate.test", role: "admin" },
+  { name: "Rakib Hasan", email: "rakib@fixmate.test", role: "technician" },
+  { name: "Sabbir Khan", email: "sabbir@fixmate.test", role: "technician" },
+  { name: "Nadia Ahmed", email: "customer@fixmate.test", role: "customer" },
+];
+
+async function createAccounts() {
+  for (const account of accounts) {
+    // Already in the database → skip it
+    const existing = await usersCollection.findOne({ email: account.email });
+    if (existing) {
+      console.log("Already exists:", account.email);
+      continue;
+    }
+
+    // Sign up through Better Auth (the same thing the Sign Up page does).
+    // You can't sign up as "admin", so the admin signs up as a customer first...
+    const role = account.role === "admin" ? "customer" : account.role;
+    const res = await fetch(`${CLIENT_URL}/api/auth/sign-up/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Origin: CLIENT_URL },
+      body: JSON.stringify({ ...account, role, password: PASSWORD }),
+    });
+    if (!res.ok) {
+      console.log("Sign up failed for", account.email, "— is the client running?");
+      continue;
+    }
+
+    // ...and then we change the role to "admin" directly in the database
+    await usersCollection.updateOne({ email: account.email }, { $set: { role: account.role } });
+    console.log("Created:", account.email, `(${account.role})`);
+  }
+}
+
+// ---------- 2. Sample services ----------
+
+// The two technicians above own these services
 const rakib = { technicianName: "Rakib Hasan", technicianEmail: "rakib@fixmate.test" };
 const sabbir = { technicianName: "Sabbir Khan", technicianEmail: "sabbir@fixmate.test" };
 
@@ -87,6 +137,8 @@ const services = [
 ];
 
 async function seed() {
+  await createAccounts();
+
   const count = await servicesCollection.countDocuments();
   if (count > 0) {
     console.log(`Skipped: services already has ${count} documents.`);

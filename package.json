@@ -7,8 +7,7 @@
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js",
-    "seed": "node seed.js",
-    "make-admin": "node make-admin.js"
+    "seed": "node seed.js"
   },
   "dependencies": {
     "cors": "^2.8.6",
