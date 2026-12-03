@@ -42,7 +42,7 @@ connectDB();
 // MAP OF ALL ROUTES (method + URL → who uses it)
 //
 // Public (customers / visitors) — only approved services
-//   GET    /api/services            → Services page (the list)
+//   GET    /api/services?search=&category=&sort= → Services page (the list)
 //   GET    /api/services/:id        → Service Details page (one service)
 //   GET    /api/featured-services   → Home page (the 6 newest)
 //
@@ -74,9 +74,31 @@ app.get("/", (req, res) => {
 
 // GET /api/services → all services shown on the public pages
 // Only services approved by the admin AND turned on by the technician
+// Optional: ?search=screen  &category=AC  &sort=price-asc (or price-desc, newest)
 app.get("/api/services", async (req, res) => {
+  const { search, category, sort } = req.query;
+
   const query = { approvalStatus: "approved", isAvailable: true };
-  const services = await servicesCollection.find(query).toArray();
+
+  // Search: title contains the text ("i" = ignore upper/lower case)
+  if (search) {
+    query.title = { $regex: search, $options: "i" };
+  }
+
+  // Category: exact match, e.g. "AC"
+  if (category) {
+    query.category = category;
+  }
+
+  // Sort: 1 = small to big, -1 = big to small. Newest first by default.
+  let sortBy = { createdAt: -1 };
+  if (sort === "price-asc") {
+    sortBy = { basePrice: 1 };
+  } else if (sort === "price-desc") {
+    sortBy = { basePrice: -1 };
+  }
+
+  const services = await servicesCollection.find(query).sort(sortBy).toArray();
   res.send(services);
 });
 
