@@ -58,7 +58,7 @@ connectDB();
 //   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
 //   GET    /api/admin/users                → Admin overview + Manage Users page
 //   PATCH  /api/admin/users/:id/role       → Role dropdown on Manage Users
-//   GET    /api/admin/bookings             → All Bookings page
+//   GET    /api/admin/bookings?status=     → All Bookings page
 //
 // Bookings (repair requests)
 //   POST   /api/bookings            → Request Repair form (customer)
@@ -255,9 +255,17 @@ app.patch("/api/admin/users/:id/role", async (req, res) => {
 });
 
 // GET /api/admin/bookings → every booking on FixMate (admin only)
+// Optional filter: ?status=requested (or accepted, in-progress, completed, rejected, cancelled)
 app.get("/api/admin/bookings", async (req, res) => {
+  const status = req.query.status;
+
+  const query = {}; // empty query = everything
+  if (status) {
+    query.status = status;
+  }
+
   const bookings = await bookingsCollection
-    .find() // no query = everything
+    .find(query)
     .sort({ createdAt: -1 }) // newest first
     .toArray();
   res.send(bookings);
