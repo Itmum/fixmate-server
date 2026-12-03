@@ -57,6 +57,8 @@ connectDB();
 //
 // Bookings (repair requests)
 //   POST   /api/bookings            → Request Repair form (customer)
+//   GET    /api/bookings/my?email=  → My Bookings page (customer)
+//   PATCH  /api/bookings/:id/cancel → Cancel button (customer)
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
@@ -226,6 +228,28 @@ app.post("/api/bookings", async (req, res) => {
 
   const result = await bookingsCollection.insertOne(booking);
   res.status(201).send(result);
+});
+
+// GET /api/bookings/my?email=... → all bookings of ONE customer
+app.get("/api/bookings/my", async (req, res) => {
+  const email = req.query.email;
+  const query = { customerEmail: email };
+  const bookings = await bookingsCollection
+    .find(query)
+    .sort({ createdAt: -1 }) // newest first
+    .toArray();
+  res.send(bookings);
+});
+
+// PATCH /api/bookings/:id/cancel → a customer cancels a request
+app.patch("/api/bookings/:id/cancel", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const updateDoc = {
+    $set: { status: "cancelled" },
+  };
+  const result = await bookingsCollection.updateOne(query, updateDoc);
+  res.send(result);
 });
 
 app.listen(port, () => {
