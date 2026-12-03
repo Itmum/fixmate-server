@@ -69,6 +69,20 @@ app.get("/api/services/:id", async (req, res) => {
   res.send(service);
 });
 
+// GET /api/my-services?email=... → all services of ONE technician
+// (pending, approved and rejected — for the technician's "My Services" page)
+// Later we will take the email from the login token instead of the URL.
+app.get("/api/my-services", async (req, res) => {
+  const email = req.query.email; // the part after "?email="
+
+  const query = { technicianEmail: email };
+  const services = await servicesCollection
+    .find(query)
+    .sort({ createdAt: -1 }) // newest first
+    .toArray();
+  res.send(services);
+});
+
 // POST /api/services → a technician adds a new service
 // (Later we will check the login token so only real technicians can do this.)
 app.post("/api/services", async (req, res) => {
