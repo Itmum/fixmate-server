@@ -22,6 +22,7 @@ const db = client.db(process.env.DB_NAME);
 
 // Our collections (MongoDB creates them automatically on the first insert)
 const servicesCollection = db.collection("services");
+const bookingsCollection = db.collection("bookings");
 
 // Check the connection once when the server starts
 async function connectDB() {
@@ -53,6 +54,9 @@ connectDB();
 // Admin dashboard — every service from every technician
 //   GET    /api/admin/services             → Manage Services page (the list)
 //   PATCH  /api/admin/services/:id/status  → Approve / Reject buttons
+//
+// Bookings (repair requests)
+//   POST   /api/bookings            → Request Repair form (customer)
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
@@ -195,6 +199,33 @@ app.patch("/api/admin/services/:id/status", async (req, res) => {
   };
   const result = await servicesCollection.updateOne(query, updateDoc);
   res.send(result);
+});
+
+// POST /api/bookings → a customer sends a repair request
+app.post("/api/bookings", async (req, res) => {
+  const booking = req.body; // the form + copied service info
+
+  // Rule: one customer can't have two ACTIVE requests for the same service.
+  // $in = "status is one of these"
+  const query = {
+    serviceId: booking.serviceId,
+    customerEmail: booking.customerEmail,
+    status: { $in: ["requested", "accepted", "in-progress"] },
+  };
+  const alreadyBooked = await bookingsCollection.findOne(query);
+  if (alreadyBooked) {
+    return res.status(400).send({ message: "You already have an active request for this service" });
+  }
+
+  // Every new booking starts like this
+  booking.status = "requested";
+  booking.paymentStatus = "unpaid";
+  booking.finalAmount = booking.basePrice; // the technician can change it when completing
+  booking.preferredDate = new Date(booking.preferredDate); // text → real date
+  booking.createdAt = new Date();
+
+  const result = await bookingsCollection.insertOne(booking);
+  res.status(201).send(result);
 });
 
 app.listen(port, () => {
