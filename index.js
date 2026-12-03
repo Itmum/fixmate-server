@@ -125,24 +125,11 @@ app.post("/api/services", async (req, res) => {
   res.status(201).send(result); // 201 = "created"
 });
 
-// DELETE /api/services/:id?email=... → a technician deletes one of THEIR services
-// The email must match the service owner, so you can't delete someone else's service.
-// (Later we will take the email from the login token instead of the URL.)
+// DELETE /api/services/:id → delete one service
 app.delete("/api/services/:id", async (req, res) => {
   const id = req.params.id;
-  const email = req.query.email;
-
-  if (!ObjectId.isValid(id)) {
-    return res.status(404).send({ message: "Service not found" });
-  }
-
-  const query = { _id: new ObjectId(id), technicianEmail: email };
+  const query = { _id: new ObjectId(id) };
   const result = await servicesCollection.deleteOne(query);
-
-  // Nothing deleted → wrong id, or not your service
-  if (result.deletedCount === 0) {
-    return res.status(404).send({ message: "Service not found" });
-  }
   res.send(result);
 });
 
