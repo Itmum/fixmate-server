@@ -44,6 +44,7 @@ connectDB();
 // Public (customers / visitors) — only approved services
 //   GET    /api/services            → Services page (the list)
 //   GET    /api/services/:id        → Service Details page (one service)
+//   GET    /api/featured-services   → Home page (the 6 newest)
 //
 // Technician dashboard — their own services, any status
 //   GET    /api/my-services?email=  → My Services page (the list)
@@ -76,6 +77,17 @@ app.get("/", (req, res) => {
 app.get("/api/services", async (req, res) => {
   const query = { approvalStatus: "approved", isAvailable: true };
   const services = await servicesCollection.find(query).toArray();
+  res.send(services);
+});
+
+// GET /api/featured-services → the 6 newest public services (Home page)
+app.get("/api/featured-services", async (req, res) => {
+  const query = { approvalStatus: "approved", isAvailable: true };
+  const services = await servicesCollection
+    .find(query)
+    .sort({ createdAt: -1 }) // newest first
+    .limit(6) // only 6
+    .toArray();
   res.send(services);
 });
 
