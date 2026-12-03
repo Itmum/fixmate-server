@@ -16,26 +16,37 @@ app.use(express.json());
 
 // --- Database ---
 
-// One client for the whole app (connection string comes from .env)
-const client = new MongoClient(process.env.MONGODB_URI);
-const db = client.db(process.env.DB_NAME);
+// Our collections — filled in by connectDB() below
+// (MongoDB creates them automatically on the first insert)
+let servicesCollection;
+let bookingsCollection;
+let usersCollection; // made by Better Auth (sign up)
 
-// Our collections (MongoDB creates them automatically on the first insert)
-const servicesCollection = db.collection("services");
-const bookingsCollection = db.collection("bookings");
-const usersCollection = db.collection("user"); // made by Better Auth (sign up)
-
-// Check the connection once when the server starts
+// Connect to MongoDB — but only if we are not connected yet.
+// Why not just connect once at the start? On Vercel, if that ONE try fails
+// (e.g. a short network hiccup), the MongoDB client stays broken
+// ("Topology is closed") until the next deploy. This way, a failed try
+// is simply tried again on the next request.
 async function connectDB() {
-  try {
-    await client.connect();
-    await db.command({ ping: 1 });
-    console.log("Connected to MongoDB ✅");
-  } catch (error) {
-    console.log("MongoDB connection failed ❌", error.message);
+  if (servicesCollection) {
+    return; // already connected → nothing to do
   }
+
+  const client = new MongoClient(process.env.MONGODB_URI);
+  await client.connect(); // if this fails, the request gets an error and the next request tries again
+  const db = client.db(process.env.DB_NAME);
+
+  servicesCollection = db.collection("services");
+  bookingsCollection = db.collection("bookings");
+  usersCollection = db.collection("user");
+  console.log("Connected to MongoDB ✅");
 }
-connectDB();
+
+// Runs before every route: make sure the database is connected first
+app.use(async (req, res, next) => {
+  await connectDB();
+  next();
+});
 
 // --- Routes ---
 //
