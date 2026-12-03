@@ -123,7 +123,11 @@ app.get("/api/services/:id", async (req, res) => {
   }
 
   // Same rule as the list: only approved + available services are public
-  const query = { _id: new ObjectId(id), approvalStatus: "approved", isAvailable: true };
+  const query = {
+    _id: new ObjectId(id),
+    approvalStatus: "approved",
+    isAvailable: true,
+  };
   const service = await servicesCollection.findOne(query);
 
   if (!service) {
@@ -173,7 +177,9 @@ app.post("/api/services", async (req, res) => {
 
   // Simple check: these fields must be filled in
   if (!title || !category || !description || !basePrice || !technicianEmail) {
-    return res.status(400).send({ message: "Please fill in all required fields" });
+    return res
+      .status(400)
+      .send({ message: "Please fill in all required fields" });
   }
 
   const newService = {
@@ -238,8 +244,12 @@ app.get("/api/admin/services", async (req, res) => {
     .toArray();
 
   // Put the pending services at the top, so the admin sees them first
-  const pending = services.filter((service) => service.approvalStatus === "pending");
-  const others = services.filter((service) => service.approvalStatus !== "pending");
+  const pending = services.filter(
+    (service) => service.approvalStatus === "pending",
+  );
+  const others = services.filter(
+    (service) => service.approvalStatus !== "pending",
+  );
   res.send([...pending, ...others]);
 });
 
@@ -306,7 +316,9 @@ app.post("/api/bookings", async (req, res) => {
   };
   const alreadyBooked = await bookingsCollection.findOne(query);
   if (alreadyBooked) {
-    return res.status(400).send({ message: "You already have an active request for this service" });
+    return res
+      .status(400)
+      .send({ message: "You already have an active request for this service" });
   }
 
   // Every new booking starts like this
@@ -381,3 +393,5 @@ app.patch("/api/bookings/:id/status", async (req, res) => {
 app.listen(port, () => {
   console.log(`FixMate server listening on port ${port}`);
 });
+
+export default app;
