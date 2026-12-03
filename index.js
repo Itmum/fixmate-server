@@ -83,6 +83,14 @@ app.get("/api/my-services", async (req, res) => {
   res.send(services);
 });
 
+// GET /api/my-services/:id → one service, any status (for the technician's Edit page)
+app.get("/api/my-services/:id", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const service = await servicesCollection.findOne(query);
+  res.send(service);
+});
+
 // POST /api/services → a technician adds a new service
 // (Later we will check the login token so only real technicians can do this.)
 app.post("/api/services", async (req, res) => {
