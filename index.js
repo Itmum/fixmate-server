@@ -133,6 +133,24 @@ app.post("/api/services", async (req, res) => {
   res.status(201).send(result); // 201 = "created"
 });
 
+// PATCH /api/services/:id → a technician edits a service
+app.patch("/api/services/:id", async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+
+  // $set = change only these fields, keep the rest
+  const updateDoc = {
+    $set: {
+      ...req.body, // the new values from the form
+      basePrice: Number(req.body.basePrice), // text → number
+      approvalStatus: "pending", // changed → admin checks it again
+    },
+  };
+
+  const result = await servicesCollection.updateOne(query, updateDoc);
+  res.send(result);
+});
+
 // DELETE /api/services/:id → delete one service
 app.delete("/api/services/:id", async (req, res) => {
   const id = req.params.id;
