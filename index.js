@@ -36,6 +36,19 @@ async function connectDB() {
 connectDB();
 
 // --- Routes ---
+//
+// MAP OF ALL ROUTES (method + URL → who uses it)
+//
+// Public (customers / visitors) — only approved services
+//   GET    /api/services            → Services page (the list)
+//   GET    /api/services/:id        → Service Details page (one service)
+//
+// Technician dashboard — their own services, any status
+//   GET    /api/my-services?email=  → My Services page (the list)
+//   GET    /api/my-services/:id     → Edit Service page (one service)
+//   POST   /api/services            → Add Service form (create)
+//   PATCH  /api/services/:id        → Edit Service form (update)
+//   DELETE /api/services/:id        → Delete button (remove)
 
 // Test route: open http://localhost:5000 to check the server is running
 app.get("/", (req, res) => {
